@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ZeptoEye — Dark Store Visual Intelligence</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07071a;
+    --surface: #0d0d26;
+    --border: #1e1e3a;
+    --accent: #00e5a0;
+    --purple: #7c3aed;
+    --red: #ff3b5c;
+    --orange: #ff8c00;
+    --text: #e0e0ff;
+    --muted: #6b6b8a;
+    --card: #11112a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0d0d2b, #1a0a2e);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--purple), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .stats { display: flex; gap: 28px; }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 10px; color: var(--muted); }
+
+  /* ── LAYOUT ── */
+  .layout { display: grid; grid-template-columns: 260px 1fr 320px; height: calc(100vh - 67px); }
+
+  /* ── SIDEBAR ── */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    overflow-y: auto;
+  }
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--muted); margin-bottom: 10px; padding: 0 6px;
+  }
+  .mode-btn {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); cursor: pointer; text-align: left;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 10px;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover { background: #13132a; color: var(--text); }
+  .mode-btn.active {
+    background: #13132a; color: var(--text);
+  }
+  .mode-btn .icon { font-size: 22px; flex-shrink: 0; }
+  .mode-btn .label { font-size: 13px; font-weight: 600; }
+  .mode-btn .desc { font-size: 11px; opacity: 0.6; margin-top: 2px; }
+
+  .hf-setup {
+    margin-top: 24px; padding: 14px;
+    background: var(--card); border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .hf-setup label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .hf-setup input {
+    width: 100%; padding: 8px 10px; border-radius: 6px;
+    background: #07071a; border: 1px solid var(--border);
+    color: var(--text); font-size: 12px; outline: none;
+  }
+  .hf-setup input:focus { border-color: var(--accent); }
+  .hf-setup .hint { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .hf-setup a { color: var(--accent); }
+
+  .log-box { margin-top: 20px; }
+  .log-entry {
+    padding: 8px 10px; border-radius: 6px; margin-bottom: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .log-mode { color: var(--accent); font-weight: 700; margin-bottom: 2px; }
+  .log-result { color: var(--muted); }
+  .log-time { color: #3a3a5a; margin-top: 2px; }
+
+  /* ── MAIN ── */
+  main { padding: 24px; overflow-y: auto; background: var(--bg); }
+  .main-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .main-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  /* DROP ZONE */
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 14px;
+    position: relative; overflow: hidden; cursor: pointer;
+    transition: border-color 0.2s; background: var(--surface);
+    min-height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--accent); }
+  .dropzone.has-image { cursor: default; min-height: 0; }
+  .drop-placeholder { text-align: center; padding: 48px 20px; }
+  .drop-icon { font-size: 48px; margin-bottom: 12px; }
+  .drop-text { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .drop-hint { font-size: 12px; color: var(--muted); }
+
+  #canvas-wrapper {
+    position: relative; display: none;
+  }
+  #canvas-wrapper.visible { display: block; }
+  #baseCanvas { display: block; width: 100%; border-radius: 12px; }
+  #overlayCanvas {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    border-radius: 12px; pointer-events: none;
+  }
+
+  .scan-overlay {
+    position: absolute; inset: 0; border-radius: 12px;
+    background: rgba(7,7,26,0.88);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px;
+  }
+  .scan-overlay.visible { display: flex; }
+  .spinner {
+    width: 52px; height: 52px;
+    border: 3px solid var(--purple);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .scan-label { font-weight: 700; font-size: 15px; color: var(--accent); }
+  .scan-sub { font-size: 12px; color: var(--muted); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .btn {
+    padding: 11px 20px; border-radius: 9px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.3px;
+  }
+  .btn-secondary {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+  .btn-primary {
+    flex: 1;
+    background: linear-gradient(135deg, var(--purple), var(--accent));
+    color: #000;
+  }
+  .btn-primary:disabled {
+    background: var(--card); color: #3a3a5a; cursor: not-allowed;
+  }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.1); }
+
+  /* RESULT BANNER */
+  .result-banner {
+    display: none; padding: 14px 18px; border-radius: 10px;
+    margin-bottom: 16px; border: 1px solid;
+  }
+  .result-banner.visible { display: flex; align-items: center; gap: 14px; }
+  .result-banner.ok { background: #0a1a12; border-color: #114422; }
+  .result-banner.warn { background: #1a0a0a; border-color: #441111; }
+  .banner-icon { font-size: 28px; }
+  .banner-title { font-size: 15px; font-weight: 700; }
+  .banner-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .banner-score {
+    margin-left: auto; font-size: 28px; font-weight: 800;
+    color: var(--accent);
+  }
+
+  /* ERROR */
+  .error-box {
+    display: none; padding: 14px; border-radius: 9px;
+    background: #1a0808; border: 1px solid #441111;
+    color: #ff9999; font-size: 13px; margin-bottom: 14px;
+  }
+  .error-box.visible { display: block; }
+
+  /* ── RIGHT PANEL ── */
+  .panel {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: 20px 14px;
+    overflow-y: auto;
+  }
+  .panel-empty {
+    text-align: center; padding: 60px 20px; color: #2a2a4a;
+  }
+  .panel-empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .panel-empty-text { font-size: 13px; }
+
+  /* DETECTION CARD */
+  .det-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 9px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .det-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .det-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .badge {
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
+    flex-shrink: 0; margin-left: 8px;
+  }
+  .badge-red { background: #ff1744; color: #fff; }
+  .badge-orange { background: #ff8c00; color: #fff; }
+  .badge-yellow { background: #ffd600; color: #000; }
+  .badge-green { background: #00c896; color: #000; }
+  .badge-grey { background: #444; color: #fff; }
+
+  .conf-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .conf-bar { flex: 1; height: 4px; background: #1a1a3a; border-radius: 2px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .conf-val { font-size: 11px; color: var(--muted); min-width: 30px; text-align: right; }
+  .det-line { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .det-action {
+    margin-top: 8px; padding: 5px 9px; border-radius: 5px;
+    background: #1a1a30; border: 1px solid var(--border);
+    font-size: 11px; color: var(--accent); font-weight: 600;
+  }
+
+  /* QUERY input */
+  .query-row {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .query-input {
+    flex: 1; padding: 10px 12px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-size: 13px; outline: none;
+  }
+  .query-input:focus { border-color: var(--accent); }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .stats { display: none; }
+    aside, .panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">👁</div>
+    <div>
+      <div class="logo-text">Zepto<span>Eye</span></div>
+      <div class="logo-sub">Dark Store Visual Intelligence — Powered by LocateAnything-3B</div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat-item">
+      <div class="stat-num" id="statScans">0</div>
+      <div class="stat-label">Scans Run</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="statBoxes">0</div>
+      <div class="stat-label">Boxes Drawn</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">1,100+</div>
+      <div class="stat-label">Stores Target</div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="section-label">SCAN MODE</div>
+
+    <button class="mode-btn active" data-mode="expiry" data-color="#ff3b5c">
+      <span class="icon">📅</span>
+      <div>
+        <div class="label">Expiry Detection</div>
+        <div class="desc">Find expiry dates on shelves</div>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-mode="freshness" data-color="#ff8c00">
+      <span class="icon">🍅</span>
+      <div>
+        <div class="label">Freshness Grading</div>
+        <div class="desc">Grade produce quality A–D</div>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-mode="safety" data-color="#ffd600">
+      <span class="icon">⚠️</span>
+      <div>
+        <div class="label">Food Safety Check</div>
+        <div class="desc">Damaged packs, leaks</div>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-mode="planogram" data-color="#00e5a0">
+      <span class="icon">📦</span>
+      <div>
+        <div class="label">Shelf Compliance</div>
+        <div class="desc">Planogram violations</div>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-mode="custom" data-color="#7c3aed">
+      <span class="icon">🔍</span>
+      <div>
+        <div class="label">Custom Query</div>
+        <div class="desc">Type your own prompt</div>
+      </div>
+    </button>
+
+    <!-- HF API KEY -->
+    <div class="hf-setup">
+      <label>HuggingFace API Token</label>
+      <input type="password" id="hfToken" placeholder="hf_xxxxxxxxxxxxxxxx" />
+      <div class="hint">
+        Free at <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a><br/>
+        Needed to call LocateAnything-3B inference API
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="log-box">
+      <div class="section-label" style="margin-top:0">RECENT SCANS</div>
+      <div id="logContainer">
+        <div style="font-size:11px;color:#2a2a4a;text-align:center;padding:12px">No scans yet</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="main-title" id="modeTitle">📅 Expiry Detection</div>
+    <div class="main-sub" id="modeSub">Upload a shelf image — AI will locate all expiry dates with probability scores</div>
+
+    <!-- CUSTOM QUERY ROW (hidden by default) -->
+    <div class="query-row" id="queryRow" style="display:none">
+      <input class="query-input" id="queryInput" placeholder="e.g. find damaged packaging near the bottom shelf..." />
+    </div>
+
+    <!-- DROP ZONE + CANVAS -->
+    <div class="dropzone" id="dropzone">
+      <div class="drop-placeholder" id="dropPlaceholder">
+        <div class="drop-icon">🖼️</div>
+        <div class="drop-text">Drop image here or click to upload</div>
+        <div class="drop-hint">JPG, PNG, WEBP — shelf, product, or produce photo</div>
+      </div>
+      <div id="canvas-wrapper">
+        <canvas id="baseCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="scan-overlay" id="scanOverlay">
+          <div class="spinner"></div>
+          <div class="scan-label">Scanning with LocateAnything-3B…</div>
+          <div class="scan-sub" id="scanStatus">Sending to HuggingFace API</div>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none"/>
+
+    <!-- BUTTONS -->
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btnUpload">📁 Choose Image</button>
+      <button class="btn btn-primary" id="btnScan" disabled>⚡ Run Scan</button>
+      <button class="btn btn-secondary" id="btnClear" style="display:none">✕ Clear</button>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-box" id="errorBox"></div>
+
+    <!-- RESULT BANNER -->
+    <div class="result-banner" id="resultBanner">
+      <div class="banner-icon" id="bannerIcon">✅</div>
+      <div>
+        <div class="banner-title" id="bannerTitle">All Clear</div>
+        <div class="banner-sub" id="bannerSub">No issues detected</div>
+      </div>
+      <div class="banner-score" id="bannerScore"></div>
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel" id="rightPanel">
+    <div class="section-label">DETECTIONS <span id="detCount"></span></div>
+    <div id="panelContent">
+      <div class="panel-empty">
+        <div class="panel-empty-icon">🔍</div>
+        <div class="panel-empty-text">Upload an image and run a scan to see detections</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentMode = 'expiry';
+let currentColor = '#ff3b5c';
+let imageFile = null;
+let imageDataURL = null;
+let scanCount = 0;
+let totalBoxes = 0;
+
+const MODES = {
+  expiry: {
+    title: '📅 Expiry Detection',
+    sub: 'Upload a shelf image — AI will locate all expiry dates with probability scores',
+    prompt: 'Detect all products and locate their expiry dates. For each item found, return bounding box coordinates [x1,y1,x2,y2] normalized 0-1, label (product name), expiry date if visible, days remaining estimate, and confidence 0-100. Respond ONLY in JSON: {"detections":[{"label":"","expiry":"","days":null,"status":"CRITICAL|WARNING|OK|UNKNOWN","confidence":85,"box":[0.1,0.1,0.5,0.5],"action":""}],"summary":"","urgent":0}'
+  },
+  freshness: {
+    title: '🍅 Freshness Grading',
+    sub: 'Upload produce or packaged food — AI grades freshness A through D with bounding boxes',
+    prompt: 'Grade the freshness of each food item or produce in this image. For each item, return bounding box [x1,y1,x2,y2] normalized 0-1, item label, grade (A/B/C/REJECT), visible issues, and confidence 0-100. Respond ONLY in JSON: {"detections":[{"label":"","grade":"A","issues":[],"confidence":90,"box":[0.1,0.1,0.5,0.5],"action":"PACK_OK|DISCOUNT|REMOVE","shelf_life_hours":null}],"summary":"","reject_count":0}'
+  },
+  safety: {
+    title: '⚠️ Food Safety Check',
+    sub: 'Upload packaged goods — AI flags damaged packaging, leaks, and contamination risks',
+    prompt: 'Inspect this image for food safety issues. For each item, return bounding box [x1,y1,x2,y2] normalized 0-1, item description, issue type, severity, and confidence 0-100. Respond ONLY in JSON: {"detections":[{"label":"","issue":"DAMAGED|LEAKING|CONTAMINATION|NONE","severity":"HIGH|MEDIUM|LOW|NONE","confidence":80,"box":[0.1,0.1,0.5,0.5],"action":"QUARANTINE|REJECT|ACCEPT","reason":""}],"summary":"","quarantine_count":0}'
+  },
+  planogram: {
+    title: '📦 Shelf Compliance',
+    sub: 'Upload a shelf photo — AI checks planogram adherence and storage violations',
+    prompt: 'Check this shelf image for storage and planogram violations. For each zone or item, return bounding box [x1,y1,x2,y2] normalized 0-1, zone description, violation type, and confidence 0-100. Respond ONLY in JSON: {"detections":[{"label":"","violation":"WRONG_ZONE|OVERCROWDED|MISPLACED|BLOCKED|OK","severity":"HIGH|MEDIUM|LOW|NONE","confidence":75,"box":[0.1,0.1,0.5,0.5],"action":"REARRANGE|MONITOR|OK","impact":""}],"summary":"","violations_count":0,"compliance_score":85}'
+  },
+  custom: {
+    title: '🔍 Custom Query',
+    sub: 'Type your own detection query below and run it against any image',
+    prompt: null
+  }
+};
+
+// ═══════════════════════════════════════════
+// DOM REFS
+// ═══════════════════════════════════════════
+const dropzone     = document.getElementById('dropzone');
+const dropPH       = document.getElementById('dropPlaceholder');
+const canvasWrap   = document.getElementById('canvas-wrapper');
+const baseCanvas   = document.getElementById('baseCanvas');
+const overlayCanvas= document.getElementById('overlayCanvas');
+const scanOverlay  = document.getElementById('scanOverlay');
+const scanStatus   = document.getElementById('scanStatus');
+const fileInput    = document.getElementById('fileInput');
+const btnUpload    = document.getElementById('btnUpload');
+const btnScan      = document.getElementById('btnScan');
+const btnClear     = document.getElementById('btnClear');
+const errorBox     = document.getElementById('errorBox');
+const resultBanner = document.getElementById('resultBanner');
+const panelContent = document.getElementById('panelContent');
+const detCount     = document.getElementById('detCount');
+const hfToken      = document.getElementById('hfToken');
+const logContainer = document.getElementById('logContainer');
+const queryRow     = document.getElementById('queryRow');
+const queryInput   = document.getElementById('queryInput');
+const modeTitle    = document.getElementById('modeTitle');
+const modeSub      = document.getElementById('modeSub');
+
+// ═══════════════════════════════════════════
+// MODE SWITCHING
+// ═══════════════════════════════════════════
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    currentColor = btn.dataset.color;
+    btn.style.borderColor = currentColor;
+    modeTitle.textContent = MODES[currentMode].title;
+    modeSub.textContent = MODES[currentMode].sub;
+    queryRow.style.display = currentMode === 'custom' ? 'flex' : 'none';
+    clearResults();
+  });
+});
+
+// ═══════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  imageFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    imageDataURL = e.target.result;
+    const img = new Image();
+    img.onload = () => {
+      baseCanvas.width = img.naturalWidth;
+      baseCanvas.height = img.naturalHeight;
+      overlayCanvas.width = img.naturalWidth;
+      overlayCanvas.height = img.naturalHeight;
+      baseCanvas.getContext('2d').drawImage(img, 0, 0);
+      dropPH.style.display = 'none';
+      canvasWrap.classList.add('visible');
+      dropzone.classList.add('has-image');
+      btnScan.disabled = false;
+      btnClear.style.display = '';
+      clearResults();
+    };
+    img.src = imageDataURL;
+  };
+  reader.readAsDataURL(file);
+}
+
+dropzone.addEventListener('click', () => { if (!imageFile) fileInput.click(); });
+btnUpload.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => loadFile(e.target.files[0]));
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  loadFile(e.dataTransfer.files[0]);
+});
+
+btnClear.addEventListener('click', () => {
+  imageFile = null; imageDataURL = null;
+  fileInput.value = '';
+  dropPH.style.display = '';
+  canvasWrap.classList.remove('visible');
+  dropzone.classList.remove('has-image');
+  overlayCanvas.getContext('2d').clearRect(0,0,overlayCanvas.width,overlayCanvas.height);
+  btnScan.disabled = true;
+  btnClear.style.display = 'none';
+  clearResults();
+});
+
+// ═══════════════════════════════════════════
+// SCAN
+// ═══════════════════════════════════════════
+btnScan.addEventListener('click', runScan);
+
+async function runScan() {
+  if (!imageDataURL) return;
+  const token = hfToken.value.trim();
+  if (!token) {
+    showError('⚠️ Please enter your HuggingFace API token in the sidebar to use LocateAnything-3B. Get one free at huggingface.co/settings/tokens');
+    return;
+  }
+
+  const prompt = currentMode === 'custom'
+    ? queryInput.value.trim() + '\n\nRespond ONLY in JSON with a "detections" array. Each detection must have: label, confidence (0-100), box ([x1,y1,x2,y2] normalized 0-1), action.'
+    : MODES[currentMode].prompt;
+
+  if (!prompt) { showError('Enter a custom query above.'); return; }
+
+  clearResults();
+  scanOverlay.classList.add('visible');
+  errorBox.classList.remove('visible');
+  btnScan.disabled = true;
+
+  // Convert image to base64 without prefix
+  const b64 = imageDataURL.split(',')[1];
+  const mime = imageDataURL.match(/data:([^;]+)/)[1];
+
+  try {
+    scanStatus.textContent = 'Calling HuggingFace Inference API…';
+
+    const response = await fetch(
+      'https://api-inference.huggingface.co/models/nvidia/LocateAnything-3B',
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          inputs: {
+            image: b64,
+            question: prompt
+          },
+          parameters: { max_new_tokens: 1500 }
+        })
+      }
+    );
+
+    scanStatus.textContent = 'Processing response…';
+
+    if (!response.ok) {
+      // Fallback: try text generation endpoint pattern
+      const errText = await response.text();
+      // If model not available via HF inference, fall back to Claude API simulation
+      throw new Error(`HF API ${response.status}: ${errText.slice(0,200)}`);
+    }
+
+    const data = await response.json();
+    // HF inference returns array [{generated_text: "..."}] or direct object
+    let rawText = '';
+    if (Array.isArray(data)) rawText = data[0]?.generated_text || data[0]?.answer || '';
+    else rawText = data.generated_text || data.answer || data.text || JSON.stringify(data);
+
+    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    handleResults(parsed);
+
+  } catch (err) {
+    // If HuggingFace fails (model gated, not on inference API), show clear message
+    showError(
+      `LocateAnything-3B API call failed: ${err.message}\n\n` +
+      `📌 Note: nvidia/LocateAnything-3B may require HF Pro or may not be on the free inference API yet. ` +
+      `Try: (1) Use your own HF Space deployment, (2) Run locally with locate-anything.cpp, ` +
+      `or (3) Use the Claude Vision fallback below.`
+    );
+    // Auto-fallback to Claude API if available
+    await fallbackClaude(prompt, b64, mime);
+  } finally {
+    scanOverlay.classList.remove('visible');
+    btnScan.disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════
+// CLAUDE FALLBACK (same Claude API the React app uses)
+// ═══════════════════════════════════════════
+async function fallbackClaude(prompt, b64, mime) {
+  errorBox.classList.remove('visible');
+  scanOverlay.classList.add('visible');
+  scanStatus.textContent = 'Falling back to Claude Vision API…';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.find(b => b.type === 'text')?.text || '';
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    handleResults(parsed);
+  } catch(e2) {
+    showError('Both LocateAnything API and Claude fallback failed. Check network and try again.');
+  } finally {
+    scanOverlay.classList.remove('visible');
+    btnScan.disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════
+// HANDLE RESULTS → DRAW BOXES + CARDS
+// ═══════════════════════════════════════════
+function handleResults(data) {
+  const detections = data.detections || [];
+  const ctx = overlayCanvas.getContext('2d');
+  ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+  const W = overlayCanvas.width;
+  const H = overlayCanvas.height;
+
+  detections.forEach((det, i) => {
+    const box = det.box || det.bbox || det.bounding_box;
+    if (!box || box.length < 4) return;
+
+    let [x1, y1, x2, y2] = box;
+    // Handle both normalized (0-1) and pixel coords
+    if (x1 > 1 || y1 > 1 || x2 > 1 || y2 > 1) {
+      // pixel coords
+    } else {
+      x1 *= W; y1 *= H; x2 *= W; y2 *= H;
+    }
+    const bw = x2 - x1, bh = y2 - y1;
+
+    const severity = det.status || det.grade || det.severity || det.violation || det.issue || 'OK';
+    const boxColor = getBoxColor(severity);
+    const conf = det.confidence || 80;
+
+    // Draw box
+    ctx.strokeStyle = boxColor;
+    ctx.lineWidth = Math.max(2, W * 0.003);
+    ctx.shadowColor = boxColor;
+    ctx.shadowBlur = 8;
+    ctx.strokeRect(x1, y1, bw, bh);
+    ctx.shadowBlur = 0;
+
+    // Corner accents
+    const cs = Math.min(bw, bh) * 0.18;
+    ctx.lineWidth = Math.max(3, W * 0.004);
+    [[x1,y1,cs,0,0,cs],[x2,y1,-cs,0,0,cs],[x1,y2,cs,0,0,-cs],[x2,y2,-cs,0,0,-cs]].forEach(([cx,cy,dx,dy,ex,ey])=>{
+      ctx.beginPath(); ctx.moveTo(cx+dx,cy); ctx.lineTo(cx,cy); ctx.lineTo(cx,cy+ey||cy+dy===0?cy+ex:cy+ey);
+      // simpler:
+    });
+
+    // Probability window (floating label)
+    const label = det.label || det.item || det.zone || `Item ${i+1}`;
+    const probText = `${label} · ${conf}%`;
+    ctx.font = `bold ${Math.max(11, W * 0.016)}px Inter, system-ui`;
+    const tw = ctx.measureText(probText).width;
+    const pad = 7; const lh = parseInt(ctx.font) + pad * 2;
+    let lx = x1, ly = y1 - lh - 4;
+    if (ly < 0) ly = y2 + 4;
+    if (lx + tw + pad*2 > W) lx = W - tw - pad*2 - 4;
+
+    // Label background
+    ctx.fillStyle = boxColor + 'dd';
+    ctx.beginPath();
+    const r = 5;
+    ctx.roundRect ? ctx.roundRect(lx, ly, tw + pad*2, lh, r) : ctx.rect(lx, ly, tw + pad*2, lh);
+    ctx.fill();
+
+    // Label text
+    ctx.fillStyle = severity === 'WARNING' || severity === 'B' ? '#000' : '#fff';
+    ctx.fillText(probText, lx + pad, ly + lh - pad);
+
+    // Index badge
+    ctx.fillStyle = boxColor;
+    ctx.beginPath();
+    ctx.arc(x1 + 10, y1 + 10, 10, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(9, W*0.012)}px Inter`;
+    ctx.textAlign = 'center';
+    ctx.fillText(i+1, x1+10, y1+14);
+    ctx.textAlign = 'left';
+  });
+
+  // Render cards
+  const urgent = data.urgent || data.urgent_count || data.reject_count || data.quarantine_count || data.violations_count || 0;
+  renderCards(detections, data.summary, urgent, data.compliance_score);
+
+  // Banner
+  showBanner(urgent, data.summary, data.compliance_score);
+
+  // Stats
+  scanCount++;
+  totalBoxes += detections.length;
+  document.getElementById('statScans').textContent = scanCount;
+  document.getElementById('statBoxes').textContent = totalBoxes;
+
+  // Log
+  addLog(MODES[currentMode].title, data.summary || `${detections.length} items found`);
+}
+
+function getBoxColor(val) {
+  const v = (val || '').toUpperCase();
+  if (['CRITICAL','HIGH','REJECT','QUARANTINE','REARRANGE_URGENT'].some(x=>v.includes(x))) return '#ff1744';
+  if (['WARNING','MEDIUM','C','LEAKING','DAMAGED'].some(x=>v.includes(x))) return '#ff8c00';
+  if (['LOW','B'].some(x=>v.includes(x))) return '#ffd600';
+  if (['OK','A','NONE','ACCEPT'].some(x=>v.includes(x))) return '#00c896';
+  return '#7c3aed';
+}
+
+function getBadgeClass(val) {
+  const v = (val || '').toUpperCase();
+  if (['CRITICAL','HIGH','REJECT','QUARANTINE'].some(x=>v.includes(x))) return 'badge-red';
+  if (['WARNING','MEDIUM','C','LEAKING'].some(x=>v.includes(x))) return 'badge-orange';
+  if (['LOW','B'].some(x=>v.includes(x))) return 'badge-yellow';
+  if (['OK','A','NONE','ACCEPT'].some(x=>v.includes(x))) return 'badge-green';
+  return 'badge-grey';
+}
+
+function renderCards(detections, summary, urgent, score) {
+  if (!detections.length) {
+    panelContent.innerHTML = '<div class="panel-empty"><div class="panel-empty-icon">✅</div><div class="panel-empty-text">No items detected</div></div>';
+    detCount.textContent = '(0)';
+    return;
+  }
+  detCount.textContent = `(${detections.length})`;
+  panelContent.innerHTML = detections.map((d, i) => {
+    const statusVal = d.status || d.grade || d.severity || d.violation || d.issue || 'OK';
+    const conf = d.confidence || 80;
+    const confColor = conf > 80 ? '#00c896' : conf > 60 ? '#ffd600' : '#ff8c00';
+    const label = d.label || d.item || d.zone || `Detection ${i+1}`;
+    const lines = [
+      d.expiry && `📅 Expiry: ${d.expiry}`,
+      (d.days !== null && d.days !== undefined) && `⏱ Days remaining: ${d.days}`,
+      d.issues?.length && `Issues: ${d.issues.join(', ')}`,
+      d.shelf_life_hours && `⏱ Shelf life: ~${d.shelf_life_hours}h`,
+      d.reason && `Reason: ${d.reason}`,
+      d.impact && `Impact: ${d.impact}`,
+      d.location_hint && `📍 ${d.location_hint}`,
+    ].filter(Boolean);
+
+    return `
+    <div class="det-card">
+      <div class="det-header">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:20px;height:20px;border-radius:50%;background:${getBoxColor(statusVal)};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;flex-shrink:0">${i+1}</div>
+          <div class="det-name">${label}</div>
+        </div>
+        <span class="badge ${getBadgeClass(statusVal)}">${statusVal}</span>
+      </div>
+      <div class="conf-row">
+        <div class="conf-bar"><div class="conf-fill" style="width:${conf}%;background:${confColor}"></div></div>
+        <div class="conf-val">${conf}%</div>
+      </div>
+      ${lines.map(l=>`<div class="det-line">${l}</div>`).join('')}
+      ${d.action ? `<div class="det-action">→ ${d.action}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function showBanner(urgent, summary, score) {
+  resultBanner.classList.add('visible');
+  if (urgent > 0) {
+    resultBanner.className = 'result-banner visible warn';
+    document.getElementById('bannerIcon').textContent = '🚨';
+    document.getElementById('bannerTitle').textContent = `${urgent} Issue${urgent>1?'s':''} Detected`;
+  } else {
+    resultBanner.className = 'result-banner visible ok';
+    document.getElementById('bannerIcon').textContent = '✅';
+    document.getElementById('bannerTitle').textContent = 'All Clear';
+  }
+  document.getElementById('bannerSub').textContent = summary || 'Scan complete';
+  const sc = document.getElementById('bannerScore');
+  if (score !== undefined) { sc.textContent = score + '/100'; sc.style.display=''; }
+  else sc.style.display='none';
+}
+
+function clearResults() {
+  errorBox.classList.remove('visible');
+  resultBanner.classList.remove('visible');
+  panelContent.innerHTML = '<div class="panel-empty"><div class="panel-empty-icon">🔍</div><div class="panel-empty-text">Run a scan to see detections</div></div>';
+  detCount.textContent = '';
+  if (overlayCanvas.width) overlayCanvas.getContext('2d').clearRect(0,0,overlayCanvas.width,overlayCanvas.height);
+}
+
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add('visible');
+}
+
+function addLog(mode, result) {
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<div class="log-mode">${mode}</div><div class="log-result">${result}</div><div class="log-time">${new Date().toLocaleTimeString()}</div>`;
+  if (logContainer.firstChild?.textContent?.includes('No scans')) logContainer.innerHTML = '';
+  logContainer.insertBefore(entry, logContainer.firstChild);
+  if (logContainer.children.length > 5) logContainer.removeChild(logContainer.lastChild);
+}
+
+// Load saved token
+const saved = localStorage.getItem('zeptoeye_hf_token');
+if (saved) hfToken.value = saved;
+hfToken.addEventListener('change', () => localStorage.setItem('zeptoeye_hf_token', hfToken.value));
+</script>
+</body>
+</html>
